@@ -1,7 +1,7 @@
 [package]
-name = "novella-pricing"
+name = "novella-kalad"
 version = "0.1.0"
-description = "Catatan Transaksi & Kalkulator Cetak Penerbit Novella"
+description = "Novella-Kalad (Kalkulator Admin) — Catatan Transaksi & Kalkulator Cetak Penerbit Novella"
 authors = ["Penerbit Novella"]
 edition = "2021"
 

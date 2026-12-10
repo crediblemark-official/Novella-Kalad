@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'com.penerbitnovella.desk',
-  appName: 'Novella Desk',
+  appId: 'com.penerbitnovella.kalad',
+  appName: 'Novella-Kalad',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

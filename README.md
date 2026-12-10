@@ -1,32 +1,66 @@
-# React + TypeScript + Vite
+# Novella-Kalad (Kalkulator Admin)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplikasi lintas platform (**Tauri v2 Desktop** & **Capacitor Android**) untuk **Penerbit Novella** dalam mengelola kalkulator biaya cetak, catatan transaksi, spesifikasi naskah, revisi, merchandise, pembayaran DP/pelunasan, bukti transfer, insight keuangan, serta ekspor CSV.
 
-Currently, two official plugins are available:
+## Fitur Utama
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Kalkulator Cetak & Penawaran WhatsApp**: Perhitungan biaya cetak otomatis (ukuran buku, jenis kertas, BW/warna, jenis cover, jumlah halaman, jumlah eksemplar) beserta template pesan WhatsApp dan riwayat penawaran tersimpan.
+- **Manajemen Pesanan & Transaksi**: Pencatatan judul, penulis, pembawa naskah, tanggal masuk/pelunasan, DP, pelunasan, dan sisa tagihan.
+- **Detail Pesanan Bertab**: Pengelolaan spesifikasi naskah (`Spek`), permintaan tambahan (`Request`), riwayat revisi (`Revisi`), item tambahan (`Merchandise`), dan multi-foto bukti transfer (`Payment`).
+- **Insight & Ekspor CSV**: Ringkasan piutang, rasio penagihan, statistik pembawa naskah/ukuran buku, serta ekspor laporan tagihan ke `.csv`.
+- **Mode Penyimpanan Fleksibel**: Mendukung PostgreSQL (`DATABASE_URL`), TuskPG Data API (`VITE_TUSK_DATA_URL`), atau fallback otomatis ke penyimpanan lokal (`./data/novella-db.json` dan `./uploads/`).
 
-## React Compiler
+## Teknologi
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
+- **Backend API**: Bun + Hono + Drizzle ORM (PostgreSQL / Local JSON) + S3-Compatible Object Storage
+- **Desktop**: Tauri v2 (`.exe`, `.msi`)
+- **Mobile**: Capacitor Android (`.apk`)
 
-## Expanding the Oxlint configuration
+## Pengembangan Lokal
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+1. Salin file contoh environment dan sesuaikan bila perlu:
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Pasang dependensi dan jalankan frontend + API secara bersamaan:
+
+   ```bash
+   bun install
+   bun run dev:all
+   ```
+
+3. (Opsional) Seed database PostgreSQL jika menggunakan `DATABASE_URL`:
+
+   ```bash
+   bun run db:seed
+   ```
+
+## Perintah Penting
+
+- `bun run dev` — menjalankan frontend Vite (`http://localhost:5173`)
+- `bun run api` — menjalankan server API Hono (`http://localhost:8787`)
+- `bun run dev:all` — menjalankan frontend dan API sekaligus
+- `bun run typecheck` — pengecekan tipe TypeScript (`tsc --noEmit`)
+- `bun run lint` — pemeriksaan lint (`oxlint`)
+- `bun test` — menjalankan unit test (`server/__tests__/`)
+- `bun run build` — build frontend produksi (`dist/`)
+- `bun run tauri build` — build installer desktop Windows (`.exe` / `.msi`)
+
+## Rilis & Jenis Ekstensi Aplikasi
+
+Setiap push tag berawalan `v*` (misalnya `v0.3.0`) menjalankan workflow [release.yml](.github/workflows/release.yml) yang memverifikasi kualitas kode, membangun installer lintas platform, menggabungkan semua file menjadi satu arsip `.zip`, dan memublikasikan GitHub Release beserta changelog otomatis dari commit terbaru:
+
+- `.exe` — Installer Windows Desktop (NSIS Setup)
+- `.msi` — Installer Windows Desktop (Microsoft Installer)
+- `.apk` — Paket Aplikasi Android
+- `.zip` — Arsip bundel gabungan yang menyatukan seluruh file rilis (`.exe`, `.msi`, dan `.apk`)
+
+Untuk merilis versi baru:
+
+```bash
+git tag v0.3.0
+git push origin v0.3.0
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.

@@ -5,5 +5,5 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .run(tauri::generate_context!())
-        .expect("error while running Novella Desk desktop app");
+        .expect("error while running Novella-Kalad (Kalkulator Admin) desktop app");
 }

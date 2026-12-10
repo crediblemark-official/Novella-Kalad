@@ -1,4 +1,4 @@
-name: Release Novella Desk
+name: Release Novella-Kalad (Kalkulator Admin)
 
 on:
   push:
@@ -18,11 +18,12 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      - run: bun run lint
       - run: bun test
       - run: bun run build
 
   build-windows:
-    name: Build Windows (.exe)
+    name: Build Windows (.exe & .msi)
     needs: verify
     runs-on: windows-latest
     steps:
@@ -36,28 +37,37 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build Tauri (.exe) & Create Release
-        uses: tauri-apps/tauri-action@v0
+      - name: Build Tauri installers (.exe & .msi)
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
           VITE_TUSK_DATA_URL: ${{ secrets.VITE_TUSK_DATA_URL }}
           VITE_TUSK_DATA_KEY: ${{ secrets.VITE_TUSK_DATA_KEY }}
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'Novella Desk ${{ github.ref_name }}'
-          releaseBody: |
-            Rilis **Novella Desk ${{ github.ref_name }}** (Catatan Transaksi, Kalkulator Cetak, Insight, Ekspor CSV, Sinkron Online TuskPG & Object Storage S3).
+        run: bun run tauri build
 
-            ### Unduhan
-            - **Windows Desktop**: `Novella.Desk_*_x64-setup.exe` / `.msi`
-            - **Android**: `Novella.Desk_${{ github.ref_name }}_android.apk`
-          releaseDraft: false
-          prerelease: false
+      - name: Collect Windows installers
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-windows | Out-Null
+          $files = @()
+          $files += Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -ErrorAction SilentlyContinue
+          $files += Get-ChildItem -Path "src-tauri/target/release/bundle/msi" -Filter "*.msi" -ErrorAction SilentlyContinue
+          if ($files.Count -eq 0) {
+            throw "No Windows installer files (.exe or .msi) were generated."
+          }
+          foreach ($f in $files) {
+            Copy-Item $f.FullName -Destination "dist-windows/$($f.Name)" -Force
+          }
+          Get-ChildItem dist-windows
+
+      - name: Upload Windows installers artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installers
+          path: dist-windows/*
 
   build-android:
     name: Build Android (.apk)
-    needs: [verify, build-windows]
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -88,17 +98,111 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk "../Novella.Desk_${{ github.ref_name }}_android.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "../Novella-Kalad_${{ github.ref_name }}_android.apk"
 
-      - name: Upload APK artifact
+      - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: novella-desk-android-apk
-          path: Novella.Desk_${{ github.ref_name }}_android.apk
+          name: android-apk
+          path: Novella-Kalad_${{ github.ref_name }}_android.apk
 
-      - name: Attach APK to GitHub Release
+  release:
+    name: Package Bundle (.zip) & Publish Release
+    needs: [verify, build-windows, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download Windows installers
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installers
+          path: release-assets
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release-assets
+
+      - name: Create combined ZIP bundle
+        run: |
+          TAG_NAME="${{ github.ref_name }}"
+          ZIP_NAME="Novella-Kalad_${TAG_NAME}_all-platforms.zip"
+          mkdir -p release-bundle
+          zip -j "release-bundle/${ZIP_NAME}" release-assets/*
+          mv "release-bundle/${ZIP_NAME}" release-assets/
+          ls -lh release-assets/
+
+      - name: Generate release notes
+        run: |
+          TAG_NAME="${{ github.ref_name }}"
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG_NAME}^" 2>/dev/null || git describe --tags --abbrev=0 "HEAD^" 2>/dev/null || true)
+          LATEST_COMMIT=$(git log -1 --pretty=format:'- **%s** (`%h`) — %an (%cs)')
+
+          if [ -n "$PREV_TAG" ]; then
+            RANGE_LABEL="Perubahan sejak \`${PREV_TAG}\` hingga \`${TAG_NAME}\`"
+            CHANGELOG=$(git log "${PREV_TAG}..HEAD" --pretty=format:'- %s (`%h`) — %an' --no-merges)
+          else
+            RANGE_LABEL="Daftar commit terbaru"
+            CHANGELOG=$(git log -n 10 --pretty=format:'- %s (`%h`) — %an' --no-merges)
+          fi
+
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG="$LATEST_COMMIT"
+          fi
+
+          {
+            echo "## Novella-Kalad (Kalkulator Admin) — ${TAG_NAME}"
+            echo ""
+            echo "**Nama Aplikasi:** Novella-Kalad (Kalkulator Admin)"
+            echo "**Versi / Tag:** \`${TAG_NAME}\`"
+            echo ""
+            echo "### Jenis Ekstensi Aplikasi"
+            echo "- \`.exe\` — Installer Windows Desktop (NSIS Setup)"
+            echo "- \`.msi\` — Installer Windows Desktop (Microsoft Installer)"
+            echo "- \`.apk\` — Paket Aplikasi Android"
+            echo "- \`.zip\` — Arsip Bundel Gabungan yang menyatukan seluruh file rilis (\`.exe\`, \`.msi\`, dan \`.apk\`)"
+            echo ""
+            echo "### Daftar File Rilis"
+            for f in release-assets/*; do
+              fname=$(basename "$f")
+              fsize=$(du -h "$f" | cut -f1)
+              fext="${fname##*.}"
+              echo "- \`${fname}\` (ekstensi \`.${fext}\`, ${fsize})"
+            done
+            echo ""
+            echo "### Commit Terbaru"
+            echo "${LATEST_COMMIT}"
+            echo ""
+            echo "### Changelog (${RANGE_LABEL})"
+            echo "${CHANGELOG}"
+          } > release-notes.md
+
+          cat release-notes.md
+
+      - name: Upload combined release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: novella-kalad-release-all
+          path: release-assets/*
+
+      - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ github.ref_name }}" "Novella.Desk_${{ github.ref_name }}_android.apk" --clobber
+          TAG_NAME="${{ github.ref_name }}"
+          TITLE="Novella-Kalad (Kalkulator Admin) ${TAG_NAME}"
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release edit "${TAG_NAME}" \
+              --title "${TITLE}" \
+              --notes-file release-notes.md
+            gh release upload "${TAG_NAME}" release-assets/* --clobber
+          else
+            gh release create "${TAG_NAME}" release-assets/* \
+              --title "${TITLE}" \
+              --notes-file release-notes.md
+          fi

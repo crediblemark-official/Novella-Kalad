@@ -13,15 +13,15 @@ export function SplashScreen({ visible }: SplashScreenProps) {
       <div className="flex flex-col items-center gap-4">
         <img
           src="/novella-logo.png"
-          alt="Penerbit Novella"
+          alt="Novella-Kalad (Kalkulator Admin)"
           className="h-14 w-auto object-contain"
         />
         <div className="text-center">
           <div className="text-xs font-bold uppercase tracking-[0.2em] text-stone-400">
-            Novella Desk
+            Novella-Kalad
           </div>
           <div className="mt-0.5 text-[11px] font-medium text-stone-500">
-            Catatan Transaksi &amp; Kalkulator Cetak
+            Kalkulator Admin
           </div>
         </div>
         <div className="mt-2 h-1 w-36 overflow-hidden rounded-full bg-stone-100">

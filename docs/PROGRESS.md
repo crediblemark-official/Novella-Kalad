@@ -1,4 +1,4 @@
-# Progress & Architecture Log — Novella Pricing
+# Progress & Architecture Log — Novella-Kalad (Kalkulator Admin)
 
 ## Ruang Lingkup
 Aplikasi lintas platform (**Tauri v2 Desktop** & **Capacitor Android**) dengan **Hono + Bun API**, **Drizzle PostgreSQL**, dan **S3-Compatible Object Storage** untuk mengelola harga, spesifikasi naskah, revisi, merchandise, DP, pelunasan, serta multi-foto bukti transfer Penerbit Novella.
